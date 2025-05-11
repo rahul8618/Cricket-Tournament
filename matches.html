@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matches - Cricket Tournament Manager</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+        h1, h2 {
+            text-align: center;
+            color: #333;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .nav {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .nav a {
+            margin: 0 10px;
+            text-decoration: none;
+            color: #007bff;
+            font-weight: bold;
+        }
+        .nav a:hover {
+            text-decoration: underline;
+        }
+        .section {
+            margin-bottom: 30px;
+        }
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 20px;
+            background-color: #fff;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #007bff;
+            color: white;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        tr:hover {
+            background-color: #e9ecef;
+        }
+        @media (max-width: 600px) {
+            table, th, td {
+                font-size: 14px;
+            }
+            th, td {
+                padding: 8px;
+            }
+        }
+        label {
+            display: block;
+            margin: 10px 0 5px;
+            color: #333;
+        }
+        select, button {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .error {
+            color: red;
+            text-align: center;
+            margin-top: 20px;
+        }
+        .info {
+            color: #555;
+            text-align: center;
+            margin-top: 20px;
+        }
+        .success {
+            color: green;
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Cricket Tournament Manager - Matches</h1>
+    <div class="container">
+        <div class="nav">
+            <a href="/">Home</a>
+            <a href="/teams.html">View Teams</a>
+        </div>
+
+        <div class="section">
+            <h2>Add Match</h2>
+            <div>
+                <label for="team1">Team 1:</label>
+                <select id="team1">
+                    <option value="">Select Team 1</option>
+                </select>
+                <label for="team2">Team 2:</label>
+                <select id="team2">
+                    <option value="">Select Team 2</option>
+                </select>
+                <button onclick="addMatch()">Add Match</button>
+            </div>
+            <div id="match-error" class="error"></div>
+            <div id="match-success" class="success"></div>
+        </div>
+
+        <div class="section">
+            <h2>Matches</h2>
+            <table id="matches-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Team 1</th>
+                        <th>Team 2</th>
+                        <th>Winner</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="matches-body"></tbody>
+            </table>
+            <div id="matches-info" class="info"></div>
+            <div id="matches-error" class="error"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+
+        // Load teams into dropdowns
+        async function loadTeamsForDropdowns() {
+            try {
+                const response = await fetch(`${API_URL}/teams`);
+                const data = await response.json();
+                const team1Select = document.getElementById('team1');
+                const team2Select = document.getElementById('team2');
+                team1Select.innerHTML = '<option value="">Select Team 1</option>';
+                team2Select.innerHTML = '<option value="">Select Team 2</option>';
+                if (data.teams) {
+                    data.teams.forEach(team => {
+                        const option1 = document.createElement('option');
+                        option1.value = team.id;
+                        option1.innerText = team.name;
+                        team1Select.appendChild(option1);
+
+                        const option2 = document.createElement('option');
+                        option2.value = team.id;
+                        option2.innerText = team.name;
+                        team2Select.appendChild(option2);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading teams:', error);
+            }
+        }
+
+        // Load matches into the table
+        async function loadMatches() {
+            try {
+                const response = await fetch(`${API_URL}/matches`);
+                const data = await response.json();
+                if (data.error) {
+                    document.getElementById('matches-error').innerText = `Error: ${data.error}`;
+                    return;
+                }
+                const tbody = document.getElementById('matches-body');
+                tbody.innerHTML = '';
+                if (data.matches.length === 0) {
+                    document.getElementById('matches-info').innerText = 'No matches found. Please add a match.';
+                    return;
+                }
+                data.matches.forEach(match => {
+                    const row = document.createElement('tr');
+                    const winnerSelect = document.createElement('select');
+                    winnerSelect.innerHTML = `
+                        <option value="">Select Winner</option>
+                        <option value="${match.team1Id}">${match.team1}</option>
+                        <option value="${match.team2Id}">${match.team2}</option>
+                    `;
+                    if (match.winner !== 'TBD') {
+                        winnerSelect.value = match.winnerId;
+                        winnerSelect.disabled = true;
+                    }
+                    const updateButton = document.createElement('button');
+                    updateButton.innerText = 'Update';
+                    updateButton.disabled = match.winner !== 'TBD';
+                    updateButton.onclick = () => updateMatchWinner(match.id, winnerSelect.value);
+
+                    row.innerHTML = `
+                        <td>${match.id}</td>
+                        <td>${match.team1}</td>
+                        <td>${match.team2}</td>
+                        <td>${match.winner}</td>
+                    `;
+                    const actionCell = document.createElement('td');
+                    actionCell.appendChild(winnerSelect);
+                    actionCell.appendChild(updateButton);
+                    row.appendChild(actionCell);
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                document.getElementById('matches-error').innerText = `Error: ${error.message}`;
+            }
+        }
+
+        async function addMatch() {
+            const team1Id = parseInt(document.getElementById('team1').value);
+            const team2Id = parseInt(document.getElementById('team2').value);
+            const errorMessage = document.getElementById('match-error');
+            const successMessage = document.getElementById('match-success');
+            errorMessage.innerText = '';
+            successMessage.innerText = '';
+
+            if (!team1Id || !team2Id || team1Id === team2Id) {
+                errorMessage.innerText = 'Please select two different teams';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/matches`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ team1Id, team2Id })
+                });
+                const data = await response.json();
+                if (data.error) {
+                    errorMessage.innerText = `Error: ${data.error}`;
+                    return;
+                }
+                successMessage.innerText = 'Match added successfully!';
+                document.getElementById('team1').value = '';
+                document.getElementById('team2').value = '';
+                loadMatches();
+            } catch (error) {
+                errorMessage.innerText = `Error: ${error.message}`;
+            }
+        }
+
+        async function updateMatchWinner(matchId, winnerId) {
+            if (!winnerId) {
+                alert('Please select a winner');
+                return;
+            }
+            try {
+                const response = await fetch(`${API_URL}/matches/${matchId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ winnerId: parseInt(winnerId) })
+                });
+                const data = await response.json();
+                if (data.error) {
+                    alert(`Error: ${data.error}`);
+                    return;
+                }
+                alert('Match updated successfully!');
+                loadMatches();
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            }
+        }
+
+        // Load teams and matches when the page loads
+        window.onload = () => {
+            loadTeamsForDropdowns();
+            loadMatches();
+        };
+    </script>
+</body>
+</html>

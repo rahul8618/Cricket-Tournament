@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cricket Tournament Manager</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+        h1, h2 {
+            text-align: center;
+            color: #333;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .nav {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .nav a {
+            margin: 0 10px;
+            text-decoration: none;
+            color: #007bff;
+            font-weight: bold;
+        }
+        .nav a:hover {
+            text-decoration: underline;
+        }
+        .section {
+            margin-bottom: 30px;
+        }
+        label {
+            display: block;
+            margin: 10px 0 5px;
+            color: #333;
+        }
+        input, select, button {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .error {
+            color: red;
+            text-align: center;
+            margin-top: 10px;
+        }
+        .success {
+            color: green;
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Cricket Tournament Manager</h1>
+    <div class="container">
+        <div class="nav">
+            <a href="/teams.html">View Teams</a>
+            <a href="/matches.html">View Matches</a>
+        </div>
+
+        <div class="section">
+            <h2>Add Team</h2>
+            <div>
+                <label for="team-name">Team Name:</label>
+                <input type="text" id="team-name" placeholder="Enter team name">
+                <button onclick="addTeam()">Add Team</button>
+            </div>
+            <div id="team-error" class="error"></div>
+            <div id="team-success" class="success"></div>
+        </div>
+
+        <div class="section">
+            <h2>Add Player</h2>
+            <div>
+                <label for="player-name">Player Name:</label>
+                <input type="text" id="player-name" placeholder="Enter player name">
+                <label for="player-team">Select Team:</label>
+                <select id="player-team">
+                    <option value="">Select a team</option>
+                </select>
+                <button onclick="addPlayer()">Add Player</button>
+            </div>
+            <div id="player-error" class="error"></div>
+            <div id="player-success" class="success"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+
+        // Load teams into the player team dropdown
+        async function loadTeamsForDropdown() {
+            try {
+                const response = await fetch(`${API_URL}/teams`);
+                const data = await response.json();
+                const teamSelect = document.getElementById('player-team');
+                teamSelect.innerHTML = '<option value="">Select a team</option>';
+                if (data.teams) {
+                    data.teams.forEach(team => {
+                        const option = document.createElement('option');
+                        option.value = team.id;
+                        option.innerText = team.name;
+                        teamSelect.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading teams:', error);
+            }
+        }
+
+        async function addTeam() {
+            const teamName = document.getElementById('team-name').value.trim();
+            const errorMessage = document.getElementById('team-error');
+            const successMessage = document.getElementById('team-success');
+            errorMessage.innerText = '';
+            successMessage.innerText = '';
+
+            if (!teamName) {
+                errorMessage.innerText = 'Please enter a team name';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/teams`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name: teamName })
+                });
+                const data = await response.json();
+                if (data.error) {
+                    errorMessage.innerText = `Error: ${data.error}`;
+                    return;
+                }
+                successMessage.innerText = 'Team added successfully!';
+                document.getElementById('team-name').value = '';
+                loadTeamsForDropdown(); // Refresh team dropdown
+            } catch (error) {
+                errorMessage.innerText = `Error: ${error.message}`;
+            }
+        }
+
+        async function addPlayer() {
+            const playerName = document.getElementById('player-name').value.trim();
+            const teamId = parseInt(document.getElementById('player-team').value);
+            const errorMessage = document.getElementById('player-error');
+            const successMessage = document.getElementById('player-success');
+            errorMessage.innerText = '';
+            successMessage.innerText = '';
+
+            if (!playerName || !teamId) {
+                errorMessage.innerText = 'Please enter a player name and select a team';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/players`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name: playerName, teamId })
+                });
+                const data = await response.json();
+                if (data.error) {
+                    errorMessage.innerText = `Error: ${data.error}`;
+                    return;
+                }
+                successMessage.innerText = 'Player added successfully!';
+                document.getElementById('player-name').value = '';
+                document.getElementById('player-team').value = '';
+            } catch (error) {
+                errorMessage.innerText = `Error: ${error.message}`;
+            }
+        }
+
+        // Load teams when the page loads
+        window.onload = loadTeamsForDropdown;
+    </script>
+</body>
+</html>

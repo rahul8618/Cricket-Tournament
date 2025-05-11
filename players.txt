@@ -1,0 +1,8 @@
+1|Virat Kohli|1|0|0
+2|Phil Salt|1|0|0
+3|M S Dhoni|3|0|0
+4|Jadeja|3|0|0
+5|Rohit|2|0|0
+6|Bumrah|2|0|0
+7|Gill|4|0|0
+8|Rashid|4|0|0
